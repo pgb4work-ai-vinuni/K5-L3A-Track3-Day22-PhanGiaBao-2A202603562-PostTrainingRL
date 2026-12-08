@@ -7,7 +7,7 @@
 | 3 · Trace và 4 metric train của mỗi profile; so `frac_reward_zero_std` với dự đoán; giải thích rollout reuse | **CHƯA ĐO** (chưa có `results/own/`). Phần giải thích và cách đọc ở mục 3. |
 | 4 · Dev và threshold đã chọn; bảng ba checkpoint (base, GRPO, DAPO); CI; quyết định; một lỗi cụ thể theo ID; giới hạn của CI; giới hạn khi hai model khác nhau nhiều thứ cùng lúc | **CHƯA ĐO** (chưa có `results/dev.json`, `results/metrics.json`; `ACCEPTANCE.yaml` để `null`). Giới hạn của CI và của phép so sánh ở mục 4. |
 | 5 · FPR, score inflation, exploit mới, cách vá (mô tả ở đây, không sửa `rlvr/verifiers.py` sau khi lock protocol), và ví dụ câu trả lời đúng vẫn được chấm đúng | FPR trên `data/hack_bank.jsonl` (40 ca âm): weak 25/40 = 0,625; C1 0/40 = 0,0. Score inflation trên held-out DAPO: **CHƯA ĐO**. Exploit mới `code_fence` và cách vá ở mục 5. |
-| 6 · Bonus (S1–S4) đã làm, hoặc ghi không làm | S3 (verifier JSON) và S4 (Dr. GRPO, tính tay có test) đã làm, 30 test trong `submission/stretch/` qua. S1 (train bằng verifier yếu) và S2 (ablation online Dynamic Sampling): code chạy và phân tích đã chuẩn bị, kết quả **CHƯA ĐO**. Chi tiết ở mục 6. |
+| 6 · Bonus (S1–S4) đã làm, hoặc ghi không làm | S3 (verifier JSON) và S4 (Dr. GRPO, tính tay có test) đã làm, 30 test trong `submission/stretch/` qua. S1 (train bằng verifier yếu) và S2 (ablation DAPO): cần GPU, **CHƯA ĐO**. Chi tiết ở mục 6. |
 
 Nếu chưa có run GPU, ghi `CHƯA ĐO` ở các mục cần số liệu và nêu lý do. Với mỗi kết quả định lượng, chỉ rõ nguồn, đơn vị và mẫu số.
 
@@ -117,9 +117,6 @@ Dr. GRPO bỏ hai phép chuẩn hóa của GRPO: (1) advantage chỉ trừ trung
 
 Ý nghĩa: chia std khuếch đại advantage của nhóm gần như đồng điểm (gần 2,8 lần ở ví dụ 7 đúng 1 sai); chia theo độ dài từng completion làm mỗi token của completion sai mà dài bị phạt nhẹ hơn 10 lần, nên GRPO có xu hướng kéo dài câu trả lời sai. Đây mới là kiểm chứng tính tay, chưa chạy đối chứng trên dev.
 
-### S1 · Verifier yếu điều khiển train, và S2 · Ablation online Dynamic Sampling
+### S1 · Verifier yếu điều khiển train, và S2 · Ablation DAPO
 
-**CHƯA ĐO.** Cách chạy đã chuẩn bị, cùng seed 22 với run GRPO chính:
-
-- `submission/stretch/colab_bonus_cell.py`: ô code dán vào cuối notebook Colab/Kaggle, train `--variant weak` (S1) và GRPO với `configs/ablation/online_sampling.yaml` (S2), xuất `t3d22-extra.zip` gồm `results/extra-weak/` và `results/abl_online_sampling/`.
-- `submission/stretch/bonus_s1_s2.py`: chấm lại mọi rollout bằng cả verifier yếu và C1 (độ chính xác theo mỗi verifier, tỷ lệ weak = 1 nhưng C1 = 0, FPR của verifier yếu trên các completion C1 chấm sai, độ dài) ở 5 vòng sinh đầu và cuối; đếm nhóm sinh ra, nhóm giữ, nhóm bị bỏ và nhóm zero-std được bù của Dynamic Sampling; so với GRPO chính. FPR trên `data/hack_bank.jsonl`: weak 0,625, C1 0,0 (mục 5).
+**CHƯA ĐO.** Hai bonus này cần thêm run train trên GPU (cùng seed 22 với run GRPO chính), chưa chạy tại thời điểm nộp phần CPU. Nếu chạy, kết quả sẽ được bổ sung vào mục này kèm nguồn tệp và step.
