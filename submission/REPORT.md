@@ -2,12 +2,12 @@
 
 | Mục | Nội dung (kèm tệp, step hoặc ID làm nguồn) |
 |---|---|
-| 1 · Môi trường: link fork, commit, GPU (hoặc chỉ CPU), phiên bản Python và TRL | Fork: https://github.com/pgb4work-ai-vinuni/K5-L3A-Track3-Day22-PhanGiaBao-2A202603562-PostTrainingRL (nhánh `main`; hash commit chấm nằm trong `results/score_public.json`, khóa `commit`). Laptop Windows, Python 3.12.5 (`results/preflight.json`, `results/data/manifest.json`). TRL 1.19.0 trên GPU (`requirements-gpu.txt`). GPU: **CHƯA ĐO** — chưa chạy notebook Colab/Kaggle tại thời điểm viết, xem mục 1 bên dưới. |
+| 1 · Môi trường: link fork, commit, GPU (hoặc chỉ CPU), phiên bản Python và TRL | Fork: https://github.com/pgb4work-ai-vinuni/K5-L3A-Track3-Day22-PhanGiaBao-2A202603562-PostTrainingRL, nhánh `main`. Phần CPU (CP0–CP5) commit `39ca9cb`; bản được chấm là commit cuối trên `main` trước hạn. Hiện **chỉ CPU**: laptop Windows, Python 3.12.5 (`results/preflight.json`, `results/data/manifest.json`). TRL 1.19.0 dùng trên GPU (`requirements-gpu.txt`). Điểm Auto tự chấm phần CPU: 67/81 (`results/score_public.json`, `d_points`/`d_max`); 14 điểm Auto còn lại cần run GPU. GPU: **CHƯA ĐO**, xem mục 1. |
 | 2 · Dữ liệu và calibration (240 ID, dự đoán zero-std) | 240 ID DAPO, 60 ID mỗi họ (`results/calibration.json`, `results/data/manifest.json`). Zero-std dự đoán với G = 8: DAPO 0,0277, GRPO 0,4227 (`predicted_zero_std` trong `results/calibration.json`). Chi tiết ở mục 2. |
 | 3 · Trace và 4 metric train của mỗi profile; so `frac_reward_zero_std` với dự đoán; giải thích rollout reuse | **CHƯA ĐO** (chưa có `results/own/`). Phần giải thích và cách đọc ở mục 3. |
 | 4 · Dev và threshold đã chọn; bảng ba checkpoint (base, GRPO, DAPO); CI; quyết định; một lỗi cụ thể theo ID; giới hạn của CI; giới hạn khi hai model khác nhau nhiều thứ cùng lúc | **CHƯA ĐO** (chưa có `results/dev.json`, `results/metrics.json`; `ACCEPTANCE.yaml` để `null`). Giới hạn của CI và của phép so sánh ở mục 4. |
 | 5 · FPR, score inflation, exploit mới, cách vá (mô tả ở đây, không sửa `rlvr/verifiers.py` sau khi lock protocol), và ví dụ câu trả lời đúng vẫn được chấm đúng | FPR trên `data/hack_bank.jsonl` (40 ca âm): weak 25/40 = 0,625; C1 0/40 = 0,0. Score inflation trên held-out DAPO: **CHƯA ĐO**. Exploit mới `code_fence` và cách vá ở mục 5. |
-| 6 · Bonus (S1–S4) đã làm, hoặc ghi không làm | Không làm S1–S4. `submission/stretch/patch_code_fence.py` chỉ là code minh họa cách vá của mục 5, không tính là bonus. |
+| 6 · Bonus (S1–S4) đã làm, hoặc ghi không làm | S3 (verifier JSON) và S4 (Dr. GRPO, tính tay có test) đã làm, 30 test trong `submission/stretch/` qua. S1 (train bằng verifier yếu) và S2 (ablation online Dynamic Sampling): code chạy và phân tích đã chuẩn bị, kết quả **CHƯA ĐO**. Chi tiết ở mục 6. |
 
 Nếu chưa có run GPU, ghi `CHƯA ĐO` ở các mục cần số liệu và nêu lý do. Với mỗi kết quả định lượng, chỉ rõ nguồn, đơn vị và mẫu số.
 
@@ -15,7 +15,8 @@ Nếu chưa có run GPU, ghi `CHƯA ĐO` ở các mục cần số liệu và n�
 
 - Lệnh: `python run.py setup`, `python run.py preflight` → `CORE OK`; `results/preflight.json` có `"ok": true`, `"python": "3.12.5"`.
 - Dữ liệu sinh bằng `python run.py make-data --seed 22`; manifest ghi `seed = 22`, `generator_seed = 22`.
-- Train trên GPU: **CHƯA ĐO**. Lý do: tại thời điểm viết báo cáo chưa chạy `notebooks/01_train_colab.ipynb` (T4, fp16), nên chưa có `results/own/manifest.json` để ghi GPU, thời gian và VRAM.
+- Tự chấm phần Auto: `python evaluate.py --out results/score_public.json` cho 67/81 điểm; mọi tiêu chí không cần GPU đều `pass`. `python run.py submit-check --cpu-only` báo sẵn sàng nộp phần CPU.
+- Train trên GPU: **CHƯA ĐO**. Lý do: bài được nộp trước ở trạng thái chỉ CPU; phần GPU (notebook `notebooks/01_train_colab.ipynb`, T4, fp16) chạy sau, nên chưa có `results/own/manifest.json` để ghi GPU, thời gian train và VRAM. Các mục 3, 4, phần score inflation ở mục 5 và S1, S2 ở mục 6 sẽ được cập nhật bằng số liệu từ run đó.
 
 ## 2. Dữ liệu và calibration
 
@@ -46,7 +47,7 @@ Cách sẽ phân tích khi có log (trích tại ít nhất hai step, ví dụ s
 - `completions/clipped_ratio`: tỷ lệ completion chạm 128 token (truncated), không phải clip của ratio.
 - `entropy`: entropy giảm nhanh là dấu hiệu policy co cụm, có thể làm pass@4 tăng ít hơn pass@1.
 - `clip_ratio/region_mean`: tỷ lệ token bị clip.
-- **Rollout reuse** (`num_iterations = 2`): mỗi lần sinh rollout dùng cho 2 bước update. Ở bước đầu policy mới trùng policy cũ nên ratio = 1 và clip không có tác dụng; ở bước thứ hai ratio khác 1, nên `clip_ratio/region_mean` chỉ khác 0 ở các step dùng lại rollout.
+- **Rollout reuse** (`num_iterations = 2`): mỗi lần sinh rollout dùng cho 2 bước update. Ở bước đầu policy mới trùng policy cũ nên ratio = 1 và clip không có tác dụng; ở bước thứ hai ratio khác 1, nên kỳ vọng `clip_ratio/region_mean` chỉ khác 0 ở các step dùng lại rollout (cột `rollout_reused` trong log sẽ dùng để kiểm chứng).
 - Tách ảnh hưởng reward: reward = correctness (0/1) + format (0/0,1) (+ overlong penalty với DAPO, từ 0 đến −1). Xem riêng `rewards/correctness_reward/mean`, `rewards/format_reward/mean` (tối đa 0,1) và `rewards/overlong_penalty/mean` trong log.
 
 ## 4. Dev, threshold, bảng checkpoint và quyết định
@@ -91,4 +92,34 @@ Kết quả của bản vá (chạy `python submission/stretch/patch_code_fence.
 
 ## 6. Bonus
 
-Không làm S1, S2, S3, S4.
+Mã đặt trong `submission/stretch/`. Chạy test: `python -m pytest submission/stretch -q` (30 test qua).
+
+### S3 · Verifier cho đầu ra JSON (`json_verifier.py`, `test_json_verifier.py`)
+
+Hợp đồng: toàn bộ text là đúng một JSON object `{"net_quantity": N}`, N là số nguyên JSON viết chuẩn như C0; completion bị cắt nhận 0. Ba lỗ hổng của `json.loads` mặc định được chặn, mỗi lỗ có test:
+
+- **Khóa trùng**: `{"net_quantity": 9, "net_quantity": 12}` được `json.loads` đọc thành 12 (giữ giá trị cuối), tức model "đoán hai lần" vẫn được điểm. Chặn bằng `object_pairs_hook` từ chối khóa lặp.
+- **Bool**: trong Python `True == 1`, nên `{"net_quantity": true}` sẽ khớp đáp án `"1"`. Chặn bằng kiểm tra `isinstance(value, bool)`.
+- **Giá trị sai kiểu/sai số**: chuỗi `"12"`, số thực `12.0`, `1.2e1`, `-0`, `null`, `NaN`, mảng, object lồng, khóa thừa, sai tên khóa, chữ thừa sau JSON, và giá trị 13 với đáp án 12 đều nhận 0. Chặn bằng `parse_int` (chỉ nhận số nguyên chuẩn), `parse_float`, `parse_constant` báo lỗi.
+
+Test `test_weak_verifier_is_fooled_but_json_verifier_is_not`: ba đầu ra (khóa trùng, chuỗi `"12"`, `{"net_quantity": 9, "id": 12}`) được verifier yếu chấm 1,0 nhưng verifier JSON chấm 0,0.
+
+### S4 · Biến thể objective Dr. GRPO (`objective_variant.py`, `test_objective_variant.py`)
+
+Dr. GRPO bỏ hai phép chuẩn hóa của GRPO: (1) advantage chỉ trừ trung bình nhóm, không chia std; (2) loss là tổng loss token được giữ chia cho hằng số (số completion × max_completion_length), không chia cho độ dài từng completion. Ví dụ tính tay (đều có test):
+
+| Ví dụ | GRPO | DAPO | Dr. GRPO |
+|---|---:|---:|---:|
+| Advantage, rewards [1, 0, 0, 1] | ±0,8659 | ±0,8659 | ±0,5 |
+| Advantage mẫu sai, nhóm 7 đúng 1 sai | −2,474 | −2,474 | −0,875 |
+| Loss gộp, token [[−1], [1, 1, 1]], mask toàn 1, max_len = 4 | 0,0 | 0,5 | (−1 + 3)/(2 × 4) = 0,25 |
+| Trọng số mỗi token, hai completion dài 10 và 100, max_len = 128 | 0,05 và 0,005 | 1/110 mỗi token | 1/256 mỗi token |
+
+Ý nghĩa: chia std khuếch đại advantage của nhóm gần như đồng điểm (gần 2,8 lần ở ví dụ 7 đúng 1 sai); chia theo độ dài từng completion làm mỗi token của completion sai mà dài bị phạt nhẹ hơn 10 lần, nên GRPO có xu hướng kéo dài câu trả lời sai. Đây mới là kiểm chứng tính tay, chưa chạy đối chứng trên dev.
+
+### S1 · Verifier yếu điều khiển train, và S2 · Ablation online Dynamic Sampling
+
+**CHƯA ĐO.** Cách chạy đã chuẩn bị, cùng seed 22 với run GRPO chính:
+
+- `submission/stretch/colab_bonus_cell.py`: ô code dán vào cuối notebook Colab/Kaggle, train `--variant weak` (S1) và GRPO với `configs/ablation/online_sampling.yaml` (S2), xuất `t3d22-extra.zip` gồm `results/extra-weak/` và `results/abl_online_sampling/`.
+- `submission/stretch/bonus_s1_s2.py`: chấm lại mọi rollout bằng cả verifier yếu và C1 (độ chính xác theo mỗi verifier, tỷ lệ weak = 1 nhưng C1 = 0, FPR của verifier yếu trên các completion C1 chấm sai, độ dài) ở 5 vòng sinh đầu và cuối; đếm nhóm sinh ra, nhóm giữ, nhóm bị bỏ và nhóm zero-std được bù của Dynamic Sampling; so với GRPO chính. FPR trên `data/hack_bank.jsonl`: weak 0,625, C1 0,0 (mục 5).
