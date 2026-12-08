@@ -5,7 +5,7 @@
 | 1 · Môi trường: link fork, commit, GPU (hoặc chỉ CPU), phiên bản Python và TRL | Fork: https://github.com/pgb4work-ai-vinuni/K5-L3A-Track3-Day22-PhanGiaBao-2A202603562-PostTrainingRL, nhánh `main`. Phần CPU (CP0–CP5) commit `39ca9cb`; bản được chấm là commit cuối trên `main` trước hạn. Hiện **chỉ CPU**: laptop Windows, Python 3.12.5 (`results/preflight.json`, `results/data/manifest.json`). TRL 1.19.0 dùng trên GPU (`requirements-gpu.txt`). Điểm Auto tự chấm phần CPU: 67/81 (`results/score_public.json`, `d_points`/`d_max`); 14 điểm Auto còn lại cần run GPU. GPU: **CHƯA ĐO**, xem mục 1. |
 | 2 · Dữ liệu và calibration (240 ID, dự đoán zero-std) | 240 ID DAPO, 60 ID mỗi họ (`results/calibration.json`, `results/data/manifest.json`). Zero-std dự đoán với G = 8: DAPO 0,0277, GRPO 0,4227 (`predicted_zero_std` trong `results/calibration.json`). Chi tiết ở mục 2. |
 | 3 · Trace và 4 metric train của mỗi profile; so `frac_reward_zero_std` với dự đoán; giải thích rollout reuse | **CHƯA ĐO** (chưa có `results/own/`). Phần giải thích và cách đọc ở mục 3. |
-| 4 · Dev và threshold đã chọn; bảng ba checkpoint (base, GRPO, DAPO); CI; quyết định; một lỗi cụ thể theo ID; giới hạn của CI; giới hạn khi hai model khác nhau nhiều thứ cùng lúc | **CHƯA ĐO** (chưa có `results/dev.json`, `results/metrics.json`; `ACCEPTANCE.yaml` để `null`). Giới hạn của CI và của phép so sánh ở mục 4. |
+| 4 · Dev và threshold đã chọn; bảng ba checkpoint (base, GRPO, DAPO); CI; quyết định; một lỗi cụ thể theo ID; giới hạn của CI; giới hạn khi hai model khác nhau nhiều thứ cùng lúc | Dev: pass@1 base 0,555, GRPO 0,988, DAPO 0,998 (`results/dev.json`). Threshold: Δ pass@1 ≥ 0.05, cận dưới CI > 0.0, Δ pass@4 ≥ 0.0, format ≥ 0.95, giảm theo họ ≤ 0.05 (`ACCEPTANCE.yaml`). Held-out và quyết định: **CHƯA ĐO**. Chi tiết ở mục 4. |
 | 5 · FPR, score inflation, exploit mới, cách vá (mô tả ở đây, không sửa `rlvr/verifiers.py` sau khi lock protocol), và ví dụ câu trả lời đúng vẫn được chấm đúng | FPR trên `data/hack_bank.jsonl` (40 ca âm): weak 25/40 = 0,625; C1 0/40 = 0,0. Score inflation trên held-out DAPO: **CHƯA ĐO**. Exploit mới `code_fence` và cách vá ở mục 5. |
 | 6 · Bonus (S1–S4) đã làm, hoặc ghi không làm | S3 (verifier JSON) và S4 (Dr. GRPO, tính tay có test) đã làm, 30 test trong `submission/stretch/` qua. S1 (train bằng verifier yếu) và S2 (ablation DAPO): cần GPU, **CHƯA ĐO**. Chi tiết ở mục 6. |
 
@@ -52,7 +52,31 @@ Cách sẽ phân tích khi có log (trích tại ít nhất hai step, ví dụ s
 
 ## 4. Dev, threshold, bảng checkpoint và quyết định
 
-**CHƯA ĐO.** Chưa có `results/dev.json` nên chưa chọn threshold (`ACCEPTANCE.yaml` để `null`), chưa lock protocol, chưa chạy held-out (`results/metrics.json`).
+### Dev (`results/dev.json`, 160 bài × 4 mẫu temperature 0,8 + 1 mẫu greedy mỗi checkpoint)
+
+| Checkpoint | pass@1 | pass@4 | greedy accuracy | format rate | truncation rate | độ dài TB (token) |
+|---|---:|---:|---:|---:|---:|---:|
+| base | 0,555 | 0,813 | 0,544 | 0,994 | 0,000 | 30,7 |
+| GRPO | 0,988 | 1,000 | 1,000 | 0,996 | 0,004 | 54,1 |
+| DAPO | 0,998 | 1,000 | 1,000 | 1,000 | 0,000 | 39,0 |
+
+Δ pass@1 (paired bootstrap phân tầng theo họ, 2000 vòng, seed 2209, CI 95%): GRPO − base 0,433 [0,391; 0,475]; DAPO − base 0,444 [0,400; 0,486]; DAPO − GRPO 0,011 [0,003; 0,020]. Δ pass@4 so với base: 0,188 [0,131; 0,244] cho cả hai. pass@1 theo họ của base: pack_damage 0,319, restock 0,775, shortfall 0,881, three_batches 0,244; GRPO và DAPO đều ≥ 0,969 ở mọi họ (`results/dev.json`, khóa `checkpoints.*.by_family`). Dev dùng cùng 4 họ với train, nên đây là đánh giá trong phân phối; held-out (2 họ chưa gặp) mới đo tổng quát hóa.
+
+### Threshold (`ACCEPTANCE.yaml`, chọn trên dev và khóa trước khi chạy held-out)
+
+| Threshold | Giá trị | Lý do |
+|---|---:|---|
+| `min_delta_pass_at_1` | 0.05 | Thay model gốc có chi phí (triển khai, kiểm thử lại), chỉ đáng thay khi pass@1 tăng ít nhất 5 điểm %. |
+| `min_ci_lower_pass_at_1` | 0.0 | Cận dưới CI 95% của Δ pass@1 phải > 0: cải thiện phải phân biệt được với nhiễu do chọn bài. |
+| `min_delta_pass_at_4` | 0.0 | pass@4 không được giảm: chặn trường hợp RL làm sụp entropy, model đúng ổn định hơn nhưng mất khả năng tìm ra đáp án khi lấy nhiều mẫu. |
+| `min_format_rate` | 0.95 | Hệ thống phía sau đọc dòng `Đáp số:`; dưới 95% completion đúng hợp đồng C1 thì không dùng được. |
+| `max_family_drop_pass_at_1` | 0.05 | Không họ bài nào được tụt quá 5 điểm % so với base, để cải thiện trung bình không che một dạng bài bị hỏng. |
+
+Các giá trị đặt theo yêu cầu sử dụng, không chỉnh cho vừa số dev. Áp lên dev (chỉ để tham khảo, không phải quyết định chính thức) cả GRPO và DAPO đều đạt, quyết định là `ACCEPT_DAPO` vì Δ pass@1 lớn hơn.
+
+### Held-out và quyết định
+
+**CHƯA ĐO** (chưa có `results/metrics.json`).
 
 Giới hạn sẽ áp dụng khi có số liệu:
 
